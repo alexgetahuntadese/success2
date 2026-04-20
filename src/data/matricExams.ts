@@ -15,9 +15,12 @@ import { matric2015BiologyQuestions } from "./matric2015BiologyQuestions";
 import { matric2015ChemistryQuestions } from "./matric2015ChemistryQuestions";
 import { matric2015CivicsQuestions } from "./matric2015CivicsQuestions";
 import { matric2015EnglishQuestions } from "./matric2015EnglishQuestions";
+import { matric2015SocialCivicsQuestions } from "./matric2015SocialCivicsQuestions";
+import { matric2015SocialEconomicsQuestions } from "./matric2015SocialEconomicsQuestions";
 import { matric2015SocialEnglishQuestions } from "./matric2015SocialEnglishQuestions";
 import { matric2015SocialGeographyQuestions } from "./matric2015SocialGeographyQuestions";
 import { matric2015SocialHistoryQuestions } from "./matric2015SocialHistoryQuestions";
+import { matric2015SocialMathQuestions } from "./matric2015SocialMathQuestions";
 import { matric2015SocialScholasticAptitudeQuestions } from "./matric2015SocialScholasticAptitudeQuestions";
 import { matric2015MathQuestions } from "./matric2015MathQuestions";
 import { matric2015PhysicsQuestions } from "./matric2015PhysicsQuestions";
@@ -53,6 +56,7 @@ import { matric2013EnglishQuestions } from "./matric2013EnglishQuestions";
 import { matric2013CivicsQuestions } from "./matric2013CivicsQuestions";
 import { matric2013SocialCivicsQuestions } from "./matric2013SocialCivicsQuestions";
 import { matric2013SocialEnglishQuestions } from "./matric2013SocialEnglishQuestions";
+import { matric2013SocialHistoryQuestions } from "./matric2013SocialHistoryQuestions";
 import { matric2013SocialMathQuestions } from "./matric2013SocialMathQuestions";
 
 export interface MatricExamQuestion {
@@ -164,12 +168,12 @@ export const matricExams: MatricExamYear[] = [
         key: "social",
         label: "Social Science",
         subjects: [
-          { subject: "Mathematics", questions: matric2015MathQuestions },
+          { subject: "Mathematics", questions: matric2015SocialMathQuestions },
           { subject: "English", questions: matric2015SocialEnglishQuestions },
-          { subject: "Civics", questions: matric2015CivicsQuestions },
+          { subject: "Civics", questions: matric2015SocialCivicsQuestions },
           { subject: "History", questions: matric2015SocialHistoryQuestions },
           { subject: "Geography", questions: matric2015SocialGeographyQuestions },
-          { subject: "Economics", questions: [] },
+          { subject: "Economics", questions: matric2015SocialEconomicsQuestions },
           { subject: "Scholastic Aptitude Test", questions: matric2015SocialScholasticAptitudeQuestions },
         ],
       },
@@ -228,9 +232,9 @@ export const matricExams: MatricExamYear[] = [
           { subject: "Mathematics", questions: matric2013SocialMathQuestions },
           { subject: "English", questions: matric2013SocialEnglishQuestions },
           { subject: "Civics", questions: matric2013SocialCivicsQuestions },
-          { subject: "History", questions: [] },
-          { subject: "Geography", questions: [] },
-          { subject: "Economics", questions: [] },
+          { subject: "History", questions: matric2013SocialHistoryQuestions },
+          { subject: "Geography", questions: matric2013SocialGeographyQuestions },
+          { subject: "Economics", questions: matric2013SocialEconomicsQuestions },
         ],
       },
     ],

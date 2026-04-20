@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, Play, CheckCircle, Clock, BookOpen, Target, Sparkles, GraduationCap, Lock, CreditCard } from 'lucide-react';
+import { ArrowLeft, Play, CheckCircle, Clock, BookOpen, Target, Sparkles, GraduationCap } from 'lucide-react';
 import TopBar from "@/components/TopBar";
 import StarField from '@/components/StarField';
-import { useAuth } from "@/hooks/useAuth";
 import { grade12Mathematics } from '@/data/grade12Mathematics';
 import { grade12BiologyQuestions } from '@/data/grade12BiologyQuestions';
 import { grade12ChemistryQuestions } from '@/data/grade12ChemistryQuestions';
@@ -43,11 +43,9 @@ import { grade10GeographyQuestions } from '@/data/grade10GeographyQuestions';
 import { grade10EconomicsQuestions } from '@/data/grade10EconomicsQuestions';
 import { grade10HistoryQuestions } from '@/data/grade10HistoryQuestions';
 import { grade10AmharicQuestions } from '@/data/grade10AmharicQuestions';
-import { FREE_CHAPTER_LIMIT, isFreeChapter } from '@/lib/paymentAccess';
 
 const ChaptersPage = () => {
   const navigate = useNavigate();
-  const { hasPremiumAccess: premiumAccess } = useAuth();
   const { grade, subject } = useParams();
   const decodedSubject = decodeURIComponent(subject || '');
   const isUnavailableGrade12QuizSubject =
@@ -1130,25 +1128,6 @@ const ChaptersPage = () => {
           )}
         </div>
 
-        {!isUnavailableGrade12QuizSubject && chapters.length > 0 && !premiumAccess && (
-          <div className="mb-8 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-5 text-white">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div>
-                <h2 className="text-lg font-bold">Only the first {FREE_CHAPTER_LIMIT} chapters are free</h2>
-                <p className="mt-1 text-sm text-white/75">
-                  Chapters 1-{FREE_CHAPTER_LIMIT} are open in every subject. The rest are locked until payment is verified.
-                </p>
-              </div>
-              <Button
-                onClick={() => navigate("/payment")}
-                className="bg-white text-slate-950 hover:bg-white/90"
-              >
-                <CreditCard className="mr-2 h-4 w-4" />
-                Unlock All Chapters
-              </Button>
-            </div>
-          </div>
-        )}
 
         {isUnavailableGrade12QuizSubject && (
           <div className="app-glass max-w-2xl mx-auto rounded-2xl p-8 text-center">
@@ -1193,10 +1172,6 @@ const ChaptersPage = () => {
         {!isUnavailableGrade12QuizSubject && chapters.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {chapters.map((chapter, index) => (
-            (() => {
-              const locked = !premiumAccess && !isFreeChapter(index);
-
-              return (
             <div
               key={chapter.id}
               className="group relative opacity-0 animate-fade-in"
@@ -1216,12 +1191,6 @@ const ChaptersPage = () => {
                   <div className="flex-1">
                     <h3 className="text-lg font-bold text-white leading-tight">{chapter.title}</h3>
                   </div>
-                  {locked && (
-                    <Badge variant="outline" className="border-amber-300/40 bg-amber-500/15 text-amber-100">
-                      <Lock className="mr-1 h-3 w-3" />
-                      Locked
-                    </Badge>
-                  )}
                   {chapter.isCompleted && (
                     <CheckCircle className="h-5 w-5 text-emerald-400 shrink-0" />
                   )}
@@ -1285,17 +1254,12 @@ const ChaptersPage = () => {
                 {/* Difficulty Buttons */}
                 <div>
                   <h4 className="mb-2 text-xs font-medium text-white/80">Choose Difficulty</h4>
-                  {locked && (
-                    <div className="mb-3 rounded-xl border border-white/12 bg-white/8 p-3 text-xs text-white/75">
-                      Pay first to open this chapter. Only chapters 1-{FREE_CHAPTER_LIMIT} are free for each subject.
-                    </div>
-                  )}
                   <div className="grid grid-cols-3 gap-2">
                     <Button
                       size="sm"
                       className="bg-emerald-600/80 hover:bg-emerald-500 text-white text-xs border-0"
                       onClick={() => handleStartQuiz(chapter.id, chapter.title, 'Easy')}
-                      disabled={locked || chapter.difficultyBreakdown.easy === 0}
+                      disabled={chapter.difficultyBreakdown.easy === 0}
                     >
                       Easy
                     </Button>
@@ -1303,7 +1267,7 @@ const ChaptersPage = () => {
                       size="sm"
                       className="bg-amber-600/80 hover:bg-amber-500 text-white text-xs border-0"
                       onClick={() => handleStartQuiz(chapter.id, chapter.title, 'Medium')}
-                      disabled={locked || chapter.difficultyBreakdown.medium === 0}
+                      disabled={chapter.difficultyBreakdown.medium === 0}
                     >
                       Medium
                     </Button>
@@ -1311,31 +1275,19 @@ const ChaptersPage = () => {
                       size="sm"
                       className="bg-rose-600/80 hover:bg-rose-500 text-white text-xs border-0"
                       onClick={() => handleStartQuiz(chapter.id, chapter.title, 'Hard')}
-                      disabled={locked || chapter.difficultyBreakdown.hard === 0}
+                      disabled={chapter.difficultyBreakdown.hard === 0}
                     >
                       Hard
                     </Button>
                   </div>
-                  {locked && (
-                    <Button
-                      variant="outline"
-                      className="mt-3 w-full border-white/15 bg-transparent text-white hover:bg-white/10"
-                      onClick={() => navigate("/payment")}
-                    >
-                      <CreditCard className="mr-2 h-4 w-4" />
-                      Go to Payment
-                    </Button>
-                  )}
                 </div>
               </div>
             </div>
-              );
-            })()
           ))}
         </div>
-        )}
-      </div>
+      )}
     </div>
+  </div>
   );
 };
 

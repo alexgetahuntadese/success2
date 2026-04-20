@@ -21,7 +21,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TopBar from "@/components/TopBar";
 import StarField from "@/components/StarField";
-import { useAuth } from "@/hooks/useAuth";
 import {
   TRIAL_STORAGE_KEY,
   getTrialAccess,
@@ -76,7 +75,7 @@ const paymentMethods: Array<{ id: PaymentMethod, label: string, icon: typeof Lan
 
 const PaymentPage = () => {
   const navigate = useNavigate();
-  const { displayName, hasPremiumAccess, paymentStatus, refreshProfile } = useAuth();
+  const displayName = "Student";
 
   const [amount, setAmount] = useState("");
   const [bankName, setBankName] = useState("");
@@ -94,20 +93,8 @@ const PaymentPage = () => {
     setIsLoading(true);
 
     try {
-      const [submissionResult, profileRefreshResult] = await Promise.allSettled([
-        paymentService.listOwnSubmissions(),
-        refreshProfile(),
-      ]);
-
-      if (profileRefreshResult.status === "rejected") {
-        console.error("Error refreshing profile payment status:", profileRefreshResult.reason);
-      }
-
-      if (submissionResult.status === "rejected") {
-        throw submissionResult.reason;
-      }
-
-      setSubmissions(submissionResult.value);
+      const submissionResult = await paymentService.listOwnSubmissions();
+      setSubmissions(submissionResult);
     } catch (error) {
       console.error("Error loading payment submissions:", error);
       toast.error(
@@ -204,7 +191,6 @@ const PaymentPage = () => {
       });
 
       setSubmissions((current) => [created, ...current]);
-      await refreshProfile();
       resetForm();
       toast.success("Payment submitted. Your receipt is now waiting for admin review.");
     } catch (error) {
@@ -241,18 +227,15 @@ const PaymentPage = () => {
   const trialDaysRemaining = getTrialDaysRemaining(trialAccess);
   const verifiedCount = submissions.filter((submission) => submission.status === "verified").length;
   const pendingCount = submissions.filter((submission) => submission.status === "pending").length;
+  const hasPremiumAccess = verifiedCount > 0;
 
   const statusMessage = useMemo(() => {
     if (hasPremiumAccess) {
-      return "Premium access is active on this account. Your locked subjects and chapters should now be open.";
+      return "Premium access is active. Your locked subjects and chapters should now be open.";
     }
 
-    if (paymentStatus === "pending" || pendingCount > 0) {
+    if (pendingCount > 0) {
       return "Your latest payment submission is waiting for admin review. Access will unlock after verification.";
-    }
-
-    if (paymentStatus === "rejected") {
-      return "A payment submission was rejected. Review the admin note below, then submit a clearer receipt or corrected transaction details.";
     }
 
     if (trialActive && trialAccess) {
@@ -266,7 +249,6 @@ const PaymentPage = () => {
     return "Use the free trial or submit a payment receipt to unlock premium access after admin verification.";
   }, [
     hasPremiumAccess,
-    paymentStatus,
     pendingCount,
     trialAccess,
     trialActive,
@@ -527,19 +509,9 @@ const PaymentPage = () => {
                 </Tabs>
               </CardContent>
             </Card>
-
-            <Card className="bg-white/[0.08] border-white/[0.14] text-white">
-              <CardHeader>
-                <CardTitle className="text-xl">Your Payment History</CardTitle>
-                <CardDescription className="text-white/70">
-                  Stored in Supabase and synced to your signed-in account.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isLoading ? (
-                  <div className="flex items-center justify-center rounded-xl border border-white/10 bg-white/6 px-4 py-10 text-white/65">
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Loading submissions...
+                    Submitting...
+                  </>
                   </div>
                 ) : submissions.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-white/15 px-4 py-8 text-center text-white/60">

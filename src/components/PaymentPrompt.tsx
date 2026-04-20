@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Clock, CreditCard, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/useAuth";
 import { getTrialAccess, getTrialDaysRemaining, isTrialExpired, type TrialAccess } from "@/lib/paymentAccess";
+import { paymentService } from '@/services/supabaseServiceFixed';
 
 type PaymentPromptProps = {
   context: string;
@@ -12,11 +12,33 @@ type PaymentPromptProps = {
 
 const PaymentPrompt = ({ context, className = "" }: PaymentPromptProps) => {
   const navigate = useNavigate();
-  const { hasPremiumAccess, paymentStatus } = useAuth();
+  const [hasPremiumAccess, setHasPremiumAccess] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<string>("");
   const [trialAccess, setTrialAccess] = useState<TrialAccess | null>(null);
 
   useEffect(() => {
-    setTrialAccess(getTrialAccess());
+    const checkAccess = async () => {
+      setTrialAccess(getTrialAccess());
+      
+      try {
+        const submissions = await paymentService.listOwnSubmissions();
+        const verifiedCount = submissions.filter(s => s.status === 'verified').length;
+        const pendingCount = submissions.filter(s => s.status === 'pending').length;
+        const rejectedCount = submissions.filter(s => s.status === 'rejected').length;
+        
+        setHasPremiumAccess(verifiedCount > 0);
+        
+        if (pendingCount > 0) {
+          setPaymentStatus('pending');
+        } else if (rejectedCount > 0) {
+          setPaymentStatus('rejected');
+        }
+      } catch (error) {
+        console.error('Error checking payment status:', error);
+      }
+    };
+
+    checkAccess();
   }, []);
 
   const trialActive = trialAccess && !isTrialExpired(trialAccess);

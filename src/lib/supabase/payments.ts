@@ -1,7 +1,18 @@
 import { supabase } from "@/lib/supabase/client";
 import { authService, userProfileService } from "@/lib/supabase/account";
 import type { PaymentSubmission } from "@/lib/supabase/types";
-import { hasPremiumPreferences, setPremiumAccess } from "@/lib/authRoles";
+
+// Inline auth role functions (previously in authRoles.ts)
+const hasPremiumPreferences = (preferences: unknown): boolean => {
+  if (!preferences || typeof preferences !== 'object') return false;
+  const prefs = preferences as Record<string, unknown>;
+  return prefs.premium === true;
+};
+
+const setPremiumAccess = (preferences: unknown, updates: { premium: boolean; paymentStatus: string; paymentSubmissionId: string }) => {
+  if (!preferences || typeof preferences !== 'object') return updates;
+  return { ...(preferences as Record<string, unknown>), ...updates };
+};
 
 const PAYMENT_RECEIPT_BUCKET = "payment-receipts";
 

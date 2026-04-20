@@ -1,16 +1,14 @@
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, Brain, ChevronDown, ChevronUp, GraduationCap, Lightbulb, NotebookPen, Sparkles, Target, Zap, Lock, CreditCard } from "lucide-react";
+import { ArrowLeft, BookOpen, Brain, ChevronDown, ChevronUp, GraduationCap, Lightbulb, NotebookPen, Sparkles, Target, Zap } from "lucide-react";
 import TopBar from "@/components/TopBar";
 import StarField from "@/components/StarField";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useAuth } from "@/hooks/useAuth";
 import { getChapterNote, getNotesSubject } from "@/lib/notesData";
 import { getGrade12MathNotesByChapter } from "@/data/grade12MathematicsNotes";
 import { getGrade11MathNotesByChapter } from "@/data/grade11MathematicsNotes";
 import { getGrade12QuickNotesBySubject } from "@/data/grade12QuickNotes";
-import { FREE_CHAPTER_LIMIT, isFreeChapter } from "@/lib/paymentAccess";
 
 type NoteSection = {
   title: string;
@@ -141,7 +139,6 @@ const toBulletItems = (content: string) => {
 
 const NotesChaptersPage = () => {
   const navigate = useNavigate();
-  const { hasPremiumAccess: premiumAccess } = useAuth();
   const { grade, subject } = useParams();
   const gradeNumber = Number(grade);
   const decodedSubject = decodeURIComponent(subject || "");
@@ -273,28 +270,8 @@ const NotesChaptersPage = () => {
           )}
         </div>
 
-        {!premiumAccess && (
-          <div className="mb-8 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-5 text-white">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div>
-                <h2 className="text-lg font-bold">Only the first {FREE_CHAPTER_LIMIT} note chapters are free</h2>
-                <p className="mt-1 text-sm text-white/75">
-                  Notes for chapters 1-{FREE_CHAPTER_LIMIT} stay open in each subject. The rest are locked until payment is verified.
-                </p>
-              </div>
-              <Button
-                onClick={() => navigate("/payment")}
-                className="bg-white text-slate-950 hover:bg-white/90"
-              >
-                <CreditCard className="mr-2 h-4 w-4" />
-                Unlock All Notes
-              </Button>
-            </div>
-          </div>
-        )}
-
         <div className="space-y-5">
-          {premiumAccess && isGrade12QuickDeckSubject && quickDeck.length > 0 && (
+          {isGrade12QuickDeckSubject && quickDeck.length > 0 && (
             <div className="group relative opacity-0 animate-fade-in" style={{ animationFillMode: "forwards" }}>
               <div className="absolute -inset-1 bg-gradient-to-r from-violet-500 to-fuchsia-500 rounded-3xl opacity-10 blur-xl" />
               <div className="relative bg-white/[0.04] backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 md:p-7">
@@ -427,7 +404,6 @@ const NotesChaptersPage = () => {
           )}
 
           {subjectData.chapters.map((chapter, index) => {
-            const locked = !premiumAccess && !isFreeChapter(index);
             const mathNotes = isMathQuickDeck
               ? gradeNumber === 12
                 ? getGrade12MathNotesByChapter(chapter)
@@ -459,12 +435,6 @@ const NotesChaptersPage = () => {
                         <Badge variant="outline" className="text-white/70 border-white/20">
                           {sections.length} quick cards
                         </Badge>
-                        {locked && (
-                          <Badge variant="outline" className="border-amber-300/40 bg-amber-500/15 text-amber-100">
-                            <Lock className="mr-1 h-3 w-3" />
-                            Locked
-                          </Badge>
-                        )}
                       </div>
                       <h2 className="text-lg md:text-xl font-bold text-white">
                         {getChapterDisplayTitle(decodedSubject, chapter)}
@@ -474,14 +444,7 @@ const NotesChaptersPage = () => {
                       variant="ghost"
                       size="sm"
                       className="text-white/70 hover:text-white hover:bg-white/10 rounded-lg"
-                      onClick={() => {
-                        if (locked) {
-                          navigate("/payment");
-                          return;
-                        }
-
-                        toggleExpanded(chapter);
-                      }}
+                      onClick={() => toggleExpanded(chapter)}
                     >
                       {isExpanded ? (
                         <>
@@ -497,20 +460,7 @@ const NotesChaptersPage = () => {
                     </Button>
                   </div>
 
-                  {locked ? (
-                    <div className="rounded-xl border border-white/15 bg-white/[0.04] p-5 text-white/80">
-                      <p className="text-sm">
-                        This chapter is locked. Only the first {FREE_CHAPTER_LIMIT} chapters are free for each subject.
-                      </p>
-                      <Button
-                        onClick={() => navigate("/payment")}
-                        className="mt-4 bg-white text-slate-950 hover:bg-white/90 rounded-xl"
-                      >
-                        <CreditCard className="mr-2 h-4 w-4" />
-                        Unlock Chapter Notes
-                      </Button>
-                    </div>
-                  ) : hasMathNotes ? (
+                  {hasMathNotes ? (
                     <div className="space-y-3">
                       {mathNotes.map((n) => (
                         <div key={n.id} className="rounded-xl border border-white/15 bg-white/[0.04] p-4">

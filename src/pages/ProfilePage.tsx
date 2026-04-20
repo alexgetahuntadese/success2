@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react';
 import StarField from '@/components/StarField';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,31 +22,25 @@ import {
 import { toast } from 'sonner';
 import { useLanguage } from '@/i18n/LanguageContext';
 import TopBar from "@/components/TopBar";
-import { useAuth } from '@/hooks/useAuth';
 
 const ProfilePage = () => {
   const navigate = useNavigate();
   const { t } = useLanguage();
-  const { isAuthenticated, isLoading: isAuthLoading, profile, refreshProfile, user, updateProfile } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [quizCount, setQuizCount] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      return;
-    }
-
     const loadProfile = () => {
       const data = getPerformanceData();
-      setName(profile?.name || user?.user_metadata?.name || data.profile.student_name || '');
-      setEmail(profile?.email || user?.email || '');
+      setName(data.profile.student_name || '');
+      setEmail('');
       setQuizCount(data.attempts.length);
     };
 
     loadProfile();
-  }, [isAuthenticated, profile?.email, profile?.name, user?.email, user?.user_metadata?.name]);
+  }, []);
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -57,12 +51,7 @@ const ProfilePage = () => {
     setIsSaving(true);
 
     try {
-      await updateProfile({
-        name: name.trim(),
-        email: email?.trim() || null,
-      });
       updateStudentName(name.trim());
-      await refreshProfile();
       toast.success(t('profile.profileUpdated'));
     } catch (error) {
       console.error('Error saving profile:', error);
@@ -78,18 +67,6 @@ const ProfilePage = () => {
     setQuizCount(0);
     toast.success(t('profile.dataCleared'));
   };
-
-  if (isAuthLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-950 via-violet-900 to-purple-950 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white" />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/" replace />;
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-950 via-violet-900 to-purple-950 pt-14 px-4 pb-4 md:p-8 md:pt-14 overflow-hidden relative">

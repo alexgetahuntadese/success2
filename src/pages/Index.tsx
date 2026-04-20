@@ -1,37 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   BookOpenCheck,
   CheckCircle2,
-  Eye,
-  EyeOff,
   Globe2,
   GraduationCap,
-  KeyRound,
   LibraryBig,
-  Loader2,
-  LockKeyhole,
   NotebookPen,
-  Phone,
   Rocket,
-  ShieldCheck,
   Sparkles,
   Trophy,
-  UserRound,
 } from "lucide-react";
 
 import AppLogo from "@/components/AppLogo";
 import StarField from "@/components/StarField";
 import TopBar from "@/components/TopBar";
-import { useAuth } from "@/hooks/useAuth";
-import {
-  AUTH_REQUIRED_NOTICE_KEY,
-  INACTIVE_ACCOUNT_NOTICE_KEY,
-} from "@/lib/authStorage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 
 const focusCards = [
   {
@@ -78,7 +64,6 @@ const studySignals = [
   "Ethiopian curriculum focus",
   "Grades 9-12 learning",
   "Notes, quizzes, and books",
-  "Secure account access",
 ];
 
 const globalSignals = [
@@ -144,164 +129,16 @@ const trustPoints = [
   "Balances reading, recall, and exam-focused preparation",
 ];
 
-const authInputClassName =
-  "h-12 rounded-2xl border border-white/75 bg-white/96 pl-11 text-sky-950 shadow-[0_12px_30px_rgba(14,36,68,0.06)] placeholder:text-sky-700/70 focus-visible:border-cyan-400 focus-visible:ring-cyan-200/40 [&:-webkit-autofill]:[-webkit-text-fill-color:#082f49] [&:-webkit-autofill]:shadow-[inset_0_0_0px_1000px_rgba(255,255,255,0.96)]";
-
-const authInputWithActionClassName = `${authInputClassName} pr-12`;
-
-type AuthMode = "signin" | "signup";
-
 const Index = () => {
   const navigate = useNavigate();
-  const {
-    displayName,
-    isAuthenticated,
-    isLoading: isCheckingSession,
-    refreshProfile,
-    register,
-    signIn,
-  } = useAuth();
-  const [authMode, setAuthMode] = useState<AuthMode>("signin");
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [authError, setAuthError] = useState("");
-  const [authNotice, setAuthNotice] = useState("");
 
   useEffect(() => {
-    const storedNotice =
-      sessionStorage.getItem(INACTIVE_ACCOUNT_NOTICE_KEY) ||
-      sessionStorage.getItem(AUTH_REQUIRED_NOTICE_KEY);
-
-    if (!storedNotice) {
-      return;
-    }
-
-    setAuthError(storedNotice);
-    sessionStorage.removeItem(INACTIVE_ACCOUNT_NOTICE_KEY);
-    sessionStorage.removeItem(AUTH_REQUIRED_NOTICE_KEY);
-  }, []);
-
-  const isSignUp = authMode === "signup";
-  const primaryLabel = isSubmitting
-    ? authMode === "signin"
-      ? "Signing in..."
-      : "Creating account..."
-    : authMode === "signin"
-      ? "Sign In"
-      : "Create Account";
-
-  const helperText = useMemo(() => {
-    if (authMode === "signin") {
-      return "Use your phone number and password to continue your study progress.";
-    }
-
-    return "Create your account with your phone number and a password, then come straight back into your study flow.";
-  }, [authMode]);
-
-  const resetMessages = () => {
-    setAuthError("");
-    setAuthNotice("");
-  };
-
-  const handleModeChange = (mode: AuthMode) => {
-    setAuthMode(mode);
-    resetMessages();
-  };
-
-  const handleForgotPassword = () => {
-    setAuthNotice("Password reset feature coming soon. Contact support if needed.");
-  };
-
-  const handleSignIn = async () => {
-    resetMessages();
-
-    if (!phone.trim() || !password.trim()) {
-      setAuthError("Enter your phone number and password to sign in.");
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      await signIn(phone.trim(), password);
-
-      const profile = await refreshProfile();
-      if (profile?.is_active === false) {
-        setAuthError("Your account is currently inactive. Contact the administrator.");
-        return;
-      }
-
+    // Auto-redirect to grades after a short delay
+    const timer = setTimeout(() => {
       navigate("/grades");
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Could not sign you in right now.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleSignUp = async () => {
-    resetMessages();
-
-    if (!fullName.trim()) {
-      setAuthError("Enter your full name to create an account.");
-      return;
-    }
-
-    if (!phone.trim() || !password.trim()) {
-      setAuthError("Enter your phone number and password to create an account.");
-      return;
-    }
-
-    if (password.length < 6) {
-      setAuthError("Use a password with at least 6 characters.");
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      const profile = await register({
-        fullName: fullName.trim(),
-        phone: phone.trim(),
-        password,
-      });
-
-      if (profile?.is_active === false) {
-        setAuthError("Your account is currently inactive. Contact the administrator.");
-        return;
-      }
-
-      navigate("/grades");
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Could not create your account right now.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handlePrimaryAction = async () => {
-    if (authMode === "signin") {
-      await handleSignIn();
-      return;
-    }
-
-    await handleSignUp();
-  };
-
-  if (isCheckingSession) {
-    return (
-      <div className="app-shell relative flex min-h-screen items-center justify-center px-4">
-        <StarField starCount={36} shootingCount={2} />
-        <div className="relative z-10 flex items-center gap-3 rounded-2xl border border-white/12 bg-white/8 px-5 py-4 text-white backdrop-blur-xl">
-          <Loader2 className="h-5 w-5 animate-spin text-cyan-200" />
-          <span>Checking your session...</span>
-        </div>
-      </div>
-    );
-  }
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [navigate]);
 
   return (
     <div className="app-shell relative min-h-screen overflow-hidden px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
@@ -485,280 +322,104 @@ const Index = () => {
               <div className="pointer-events-none absolute right-0 top-0 h-40 w-40 rounded-full bg-cyan-300/10 blur-3xl" />
               <div className="pointer-events-none absolute bottom-0 left-0 h-32 w-32 rounded-full bg-amber-300/10 blur-3xl" />
 
-              {isAuthenticated ? (
-                <>
-                  <CardHeader className="space-y-5 p-6 sm:p-7">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="app-kicker w-fit">
-                        <CheckCircle2 className="h-4 w-4" />
-                        Home Dashboard
-                      </div>
-                      <div className="rounded-2xl border border-white/12 bg-white/8 p-3">
-                        <Sparkles className="h-5 w-5 text-cyan-200" />
-                      </div>
-                    </div>
+              <CardHeader className="space-y-5 p-6 sm:p-7">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="app-kicker w-fit">
+                    <CheckCircle2 className="h-4 w-4" />
+                    Welcome
+                  </div>
+                  <div className="rounded-2xl border border-white/12 bg-white/8 p-3">
+                    <Sparkles className="h-5 w-5 text-cyan-200" />
+                  </div>
+                </div>
 
-                    <div>
-                      <CardTitle className="text-2xl sm:text-3xl">
-                        Welcome, {displayName}
-                      </CardTitle>
-                      <CardDescription className="mt-2 text-base leading-6 text-white/64">
-                        This is your main home space. Choose what kind of study session you want to open next.
-                      </CardDescription>
-                    </div>
+                <div>
+                  <CardTitle className="text-2xl sm:text-3xl">
+                    Start Learning Now
+                  </CardTitle>
+                  <CardDescription className="mt-2 text-base leading-6 text-white/64">
+                    Choose what kind of study session you want to open.
+                  </CardDescription>
+                </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-2xl border border-white/10 bg-white/6 px-4 py-4">
-                        <div className="text-xs uppercase tracking-[0.2em] text-white/50">Start</div>
-                        <div className="mt-2 text-lg font-semibold text-white">Learning flow</div>
-                        <p className="mt-2 text-sm leading-6 text-white/64">
-                          Continue through subjects, chapters, and quiz practice.
-                        </p>
-                      </div>
-                      <div className="rounded-2xl border border-white/10 bg-white/6 px-4 py-4">
-                        <div className="text-xs uppercase tracking-[0.2em] text-white/50">Focus</div>
-                        <div className="mt-2 text-lg font-semibold text-white">Revision flow</div>
-                        <p className="mt-2 text-sm leading-6 text-white/64">
-                          Move into notes, books, or exam preparation without leaving home.
-                        </p>
-                      </div>
-                    </div>
-                  </CardHeader>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-white/10 bg-white/6 px-4 py-4">
+                    <div className="text-xs uppercase tracking-[0.2em] text-white/50">Start</div>
+                    <div className="mt-2 text-lg font-semibold text-white">Learning flow</div>
+                    <p className="mt-2 text-sm leading-6 text-white/64">
+                      Continue through subjects, chapters, and quiz practice.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/10 bg-white/6 px-4 py-4">
+                    <div className="text-xs uppercase tracking-[0.2em] text-white/50">Focus</div>
+                    <div className="mt-2 text-lg font-semibold text-white">Revision flow</div>
+                    <p className="mt-2 text-sm leading-6 text-white/64">
+                      Move into notes, books, or exam preparation without leaving home.
+                    </p>
+                  </div>
+                </div>
+              </CardHeader>
 
-                  <CardContent className="space-y-5 p-6 pt-0 sm:p-7 sm:pt-0">
-                    <div className="rounded-[1.4rem] border border-cyan-300/18 bg-[linear-gradient(135deg,rgba(34,211,238,0.12),rgba(251,191,36,0.06))] p-4">
-                      <div className="mb-2 flex items-center gap-2 text-sm font-medium text-cyan-100">
-                        <CheckCircle2 className="h-4 w-4" />
-                        Your home base
-                      </div>
-                      <p className="text-sm leading-6 text-white/72">
-                        Home should help you choose the right mode quickly, not push you into a single page by default.
-                      </p>
-                    </div>
+              <CardContent className="space-y-5 p-6 pt-0 sm:p-7 sm:pt-0">
+                <div className="rounded-[1.4rem] border border-cyan-300/18 bg-[linear-gradient(135deg,rgba(34,211,238,0.12),rgba(251,191,36,0.06))] p-4">
+                  <div className="mb-2 flex items-center gap-2 text-sm font-medium text-cyan-100">
+                    <CheckCircle2 className="h-4 w-4" />
+                    Your learning hub
+                  </div>
+                  <p className="text-sm leading-6 text-white/72">
+                    Access all learning materials, notes, books, and matric preparation in one place.
+                  </p>
+                </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Button
-                        onClick={() => navigate("/grades")}
-                        className="h-12 w-full bg-gradient-to-r from-cyan-300 via-sky-300 to-amber-200 text-base font-semibold text-sky-950 shadow-[0_14px_34px_rgba(56,189,248,0.18)] hover:from-cyan-200 hover:via-sky-200 hover:to-amber-100"
-                      >
-                        Open Learning
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => navigate("/notes")}
-                        className="h-12 w-full border-white/15 bg-transparent text-white hover:bg-white/10"
-                      >
-                        Open Notes
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => navigate("/books")}
-                        className="h-12 w-full border-white/15 bg-transparent text-white hover:bg-white/10"
-                      >
-                        Open Books
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => navigate("/matric")}
-                        className="h-12 w-full border-white/15 bg-transparent text-white hover:bg-white/10"
-                      >
-                        Open Matric
-                      </Button>
-                    </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Button
+                    onClick={() => navigate("/grades")}
+                    className="h-12 w-full bg-gradient-to-r from-cyan-300 via-sky-300 to-amber-200 text-base font-semibold text-sky-950 shadow-[0_14px_34px_rgba(56,189,248,0.18)] hover:from-cyan-200 hover:via-sky-200 hover:to-amber-100"
+                  >
+                    Open Learning
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate("/notes")}
+                    className="h-12 w-full border-white/15 bg-transparent text-white hover:bg-white/10"
+                  >
+                    Open Notes
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate("/books")}
+                    className="h-12 w-full border-white/15 bg-transparent text-white hover:bg-white/10"
+                  >
+                    Open Books
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => navigate("/matric")}
+                    className="h-12 w-full border-white/15 bg-transparent text-white hover:bg-white/10"
+                  >
+                    Open Matric
+                  </Button>
+                </div>
 
-                    <div className="rounded-[1.5rem] border border-white/10 bg-white/6 p-4">
-                      <div className="mb-3 flex items-center gap-2 text-sm font-medium text-white/84">
-                        <Sparkles className="h-4 w-4 text-amber-200" />
-                        Your platform shortcuts
+                <div className="rounded-[1.5rem] border border-white/10 bg-white/6 p-4">
+                  <div className="mb-3 flex items-center gap-2 text-sm font-medium text-white/84">
+                    <Sparkles className="h-4 w-4 text-amber-200" />
+                    Your platform shortcuts
+                  </div>
+                  <div className="space-y-2">
+                    {[
+                      "Jump into chapter learning when you want structured study",
+                      "Open notes and books for quieter revision sessions",
+                      "Use matric and career tools when planning ahead",
+                    ].map((item) => (
+                      <div key={item} className="flex items-center gap-3 rounded-2xl bg-white/6 px-3 py-3 text-sm text-white/74">
+                        <div className="h-2 w-2 rounded-full bg-cyan-300" />
+                        <span>{item}</span>
                       </div>
-                      <div className="space-y-2">
-                        {[
-                          "Jump into chapter learning when you want structured study",
-                          "Open notes and books for quieter revision sessions",
-                          "Use matric and career tools when planning ahead",
-                        ].map((item) => (
-                          <div key={item} className="flex items-center gap-3 rounded-2xl bg-white/6 px-3 py-3 text-sm text-white/74">
-                            <div className="h-2 w-2 rounded-full bg-cyan-300" />
-                            <span>{item}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </CardContent>
-                </>
-              ) : (
-                <>
-                  <CardHeader className="space-y-5 p-6 sm:p-7">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="app-kicker w-fit">
-                        <ShieldCheck className="h-4 w-4" />
-                        {authMode === "signin" ? "Student Access" : "Create Access"}
-                      </div>
-                      <div className="rounded-2xl border border-white/12 bg-white/8 p-3">
-                        <LockKeyhole className="h-5 w-5 text-cyan-200" />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 rounded-2xl border border-white/12 bg-white/10 p-1">
-                      <button
-                        type="button"
-                        onClick={() => handleModeChange("signin")}
-                        className={`rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${
-                          authMode === "signin"
-                            ? "bg-gradient-to-r from-cyan-200 via-sky-200 to-amber-200 text-sky-950 shadow-[0_10px_30px_rgba(125,211,252,0.18)]"
-                            : "text-white/72 hover:bg-white/5 hover:text-white"
-                        }`}
-                      >
-                        Sign In
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleModeChange("signup")}
-                        className={`rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${
-                          authMode === "signup"
-                            ? "bg-gradient-to-r from-cyan-200 via-sky-200 to-amber-200 text-sky-950 shadow-[0_10px_30px_rgba(125,211,252,0.18)]"
-                            : "text-white/72 hover:bg-white/5 hover:text-white"
-                        }`}
-                      >
-                        Create Account
-                      </button>
-                    </div>
-
-                    <div>
-                      <CardTitle className="text-2xl sm:text-3xl">
-                        {authMode === "signin" ? "Welcome back" : "Create your learning account"}
-                      </CardTitle>
-                      <CardDescription className="mt-2 text-base leading-6 text-white/64">{helperText}</CardDescription>
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <div className="rounded-2xl border border-white/10 bg-white/6 px-4 py-3 text-center">
-                        <GraduationCap className="mx-auto mb-2 h-4 w-4 text-cyan-200" />
-                        <div className="text-xs text-white/70">Learning</div>
-                      </div>
-                      <div className="rounded-2xl border border-white/10 bg-white/6 px-4 py-3 text-center">
-                        <NotebookPen className="mx-auto mb-2 h-4 w-4 text-cyan-200" />
-                        <div className="text-xs text-white/70">Notes</div>
-                      </div>
-                      <div className="rounded-2xl border border-white/10 bg-white/6 px-4 py-3 text-center">
-                        <Trophy className="mx-auto mb-2 h-4 w-4 text-cyan-200" />
-                        <div className="text-xs text-white/70">Matric</div>
-                      </div>
-                    </div>
-                  </CardHeader>
-
-                  <CardContent className="space-y-5 p-6 pt-0 sm:p-7 sm:pt-0">
-                    <div className="rounded-[1.4rem] border border-cyan-300/18 bg-[linear-gradient(135deg,rgba(34,211,238,0.12),rgba(251,191,36,0.06))] p-4">
-                      <div className="mb-2 flex items-center gap-2 text-sm font-medium text-cyan-100">
-                        <CheckCircle2 className="h-4 w-4" />
-                        Secure learner access
-                      </div>
-                      <p className="text-sm leading-6 text-white/72">
-                        Sign in once and keep your path, profile, and study momentum connected across the platform.
-                      </p>
-                    </div>
-
-                    <div className="space-y-4">
-                      {isSignUp && (
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium text-white/80">Full name</label>
-                          <div className="relative">
-                            <UserRound className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-sky-600/80" />
-                            <Input
-                              value={fullName}
-                              onChange={(event) => setFullName(event.target.value)}
-                              placeholder="Student full name"
-                              className={authInputClassName}
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="space-y-2">
-                        <label className="text-sm font-medium text-white/80">Phone number</label>
-                        <div className="relative">
-                          <Phone className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-sky-600/80" />
-                          <Input
-                            value={phone}
-                            onChange={(event) => setPhone(event.target.value)}
-                            placeholder="09xx xxx xxx"
-                            className={authInputClassName}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-3">
-                          <label className="text-sm font-medium text-white/80">Password</label>
-                          {!isSignUp && (
-                            <button
-                              type="button"
-                              onClick={handleForgotPassword}
-                              disabled={isSubmitting}
-                              className="text-xs text-cyan-200 transition-colors hover:text-cyan-100"
-                            >
-                              Forgot password?
-                            </button>
-                          )}
-                        </div>
-                        <div className="relative">
-                          <KeyRound className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-sky-600/80" />
-                          <Input
-                            type={showPassword ? "text" : "password"}
-                            value={password}
-                            onChange={(event) => setPassword(event.target.value)}
-                            onKeyDown={(event) => {
-                              if (event.key === "Enter") {
-                                void handlePrimaryAction();
-                              }
-                            }}
-                            placeholder={isSignUp ? "Choose at least 6 characters" : "Password"}
-                            className={authInputWithActionClassName}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword((current) => !current)}
-                            className="absolute right-4 top-1/2 -translate-y-1/2 text-sky-600/80 transition-colors hover:text-sky-900"
-                          >
-                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    {authError ? (
-                      <div className="rounded-2xl border border-rose-300/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">
-                        {authError}
-                      </div>
-                    ) : null}
-
-                    {authNotice ? (
-                      <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-100">
-                        {authNotice}
-                      </div>
-                    ) : null}
-
-                    <div className="grid gap-3">
-                      <Button
-                        onClick={() => void handlePrimaryAction()}
-                        disabled={isSubmitting}
-                        className="h-12 w-full bg-gradient-to-r from-cyan-300 via-sky-300 to-amber-200 text-base font-semibold text-sky-950 shadow-[0_14px_34px_rgba(56,189,248,0.18)] hover:from-cyan-200 hover:via-sky-200 hover:to-amber-100"
-                      >
-                        {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                        {primaryLabel}
-                      </Button>
-
-                      <Button
-                        variant="outline"
-                        onClick={() => navigate("/grades")}
-                        className="h-12 w-full border-white/15 bg-transparent text-white hover:bg-white/10"
-                      >
-                        Explore learning first
-                      </Button>
-                    </div>
-                  </CardContent>
-                </>
-              )}
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
             </Card>
           </section>
         </div>

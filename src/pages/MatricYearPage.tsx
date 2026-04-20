@@ -1,4 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,14 +17,13 @@ import {
   ScrollText,
   Banknote,
   Lock,
-  CreditCard,
   type LucideIcon,
 } from 'lucide-react';
 import { getMatricSubjectsForYear } from '@/data/matricExams';
 import TopBar from '@/components/TopBar';
 import StarField from '@/components/StarField';
-import { useAuth } from "@/hooks/useAuth";
-import { FREE_MATRIC_SUBJECT_LIMIT, isFreeMatricSubject } from '@/lib/paymentAccess';
+import { FREE_MATRIC_SUBJECT_LIMIT, isFreeMatricSubject, getTrialAccess, isTrialExpired } from '@/lib/paymentAccess';
+import { paymentService } from '@/services/supabaseServiceFixed';
 
 const subjectIcons: Record<string, LucideIcon> = {
   Mathematics: Calculator,
@@ -41,11 +41,34 @@ const subjectIcons: Record<string, LucideIcon> = {
 const MatricYearPage = () => {
   const { year, stream } = useParams<{ year: string; stream: string }>();
   const navigate = useNavigate();
-  const { hasPremiumAccess: premiumAccess } = useAuth();
   const yearNum = Number(year);
   const streamKey = stream ?? 'natural';
   const streamLabel = streamKey === 'social' ? 'Social Science' : 'Natural Science';
   const subjects = getMatricSubjectsForYear(yearNum, streamKey);
+  const [premiumAccess, setPremiumAccess] = useState(false);
+
+  useEffect(() => {
+    const checkPremiumAccess = async () => {
+      const trialAccess = getTrialAccess();
+      const trialActive = trialAccess && !isTrialExpired(trialAccess);
+      
+      if (trialActive) {
+        setPremiumAccess(true);
+        return;
+      }
+
+      try {
+        const submissions = await paymentService.listOwnSubmissions();
+        const hasVerifiedPayment = submissions.some(s => s.status === 'verified');
+        setPremiumAccess(hasVerifiedPayment);
+      } catch (error) {
+        console.error('Error checking premium access:', error);
+        setPremiumAccess(false);
+      }
+    };
+
+    checkPremiumAccess();
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-950 via-violet-900 to-purple-950 pt-14 px-4 pb-4 md:p-8 md:pt-14 overflow-hidden relative">
@@ -68,47 +91,24 @@ const MatricYearPage = () => {
           </div>
         </div>
 
-        {!premiumAccess && subjects.length > 0 && (
-          <div className="mb-8 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-5 text-white">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div>
-                <h2 className="text-lg font-bold">Only the first {FREE_MATRIC_SUBJECT_LIMIT} matric subjects are free</h2>
-                <p className="mt-1 text-sm text-white/75">
-                  For each year and stream, only the first {FREE_MATRIC_SUBJECT_LIMIT} subjects are open. The rest are locked until payment is verified.
-                </p>
-              </div>
-              <Button
-                onClick={() => navigate("/payment")}
-                className="bg-white text-slate-950 hover:bg-white/90"
-              >
-                <CreditCard className="mr-2 h-4 w-4" />
-                Unlock All Matric Subjects
-              </Button>
-            </div>
-          </div>
-        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {subjects.map((subj, index) => {
             const hasQuestions = subj.questions.length > 0;
-            const locked = !premiumAccess && !isFreeMatricSubject(index);
+            const isFree = isFreeMatricSubject(index);
+            const isLocked = !premiumAccess && !isFree && hasQuestions;
             const SubjectIcon = subjectIcons[subj.subject] ?? BookOpen;
 
             return (
               <Card
                 key={subj.subject}
                 className={`bg-white/[0.04] backdrop-blur-xl border-white/[0.08] transition-all duration-300 ${
-                  hasQuestions && !locked
+                  hasQuestions && !isLocked
                     ? 'hover:bg-white/[0.08] hover:border-white/[0.15] cursor-pointer group'
                     : 'opacity-60'
                 }`}
                 onClick={() => {
-                  if (!hasQuestions) {
-                    return;
-                  }
-
-                  if (locked) {
-                    navigate("/payment");
+                  if (!hasQuestions || isLocked) {
                     return;
                   }
 
@@ -116,12 +116,12 @@ const MatricYearPage = () => {
                 }}
               >
                 <CardHeader className="pb-3">
-                  <div className="flex items-center gap-3">
-                    <SubjectIcon className="h-6 w-6 text-white/70" />
-                    <CardTitle className="text-white text-lg">{subj.subject}</CardTitle>
-                    {locked && (
-                      <Lock className="h-4 w-4 text-amber-200 shrink-0" />
-                    )}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <SubjectIcon className="h-6 w-6 text-white/70" />
+                      <CardTitle className="text-white text-lg">{subj.subject}</CardTitle>
+                    </div>
+                    {isLocked && <Lock className="h-4 w-4 text-amber-400" />}
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -129,30 +129,32 @@ const MatricYearPage = () => {
                     <BookOpen className="h-4 w-4" />
                     <span>{subj.questions.length} questions</span>
                   </div>
-                  {hasQuestions && !locked ? (
-                    <Button
-                      size="sm"
-                      className="w-full bg-gradient-to-r from-violet-500 to-fuchsia-500 hover:from-violet-600 hover:to-fuchsia-600 text-white"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/matric/${yearNum}/${streamKey}/${subj.subject}`);
-                      }}
-                    >
-                      Start Exam
-                    </Button>
-                  ) : hasQuestions ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="w-full border-white/20 text-white hover:bg-white/10"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate("/payment");
-                      }}
-                    >
-                      <Lock className="mr-2 h-4 w-4" />
-                      Unlock Subject
-                    </Button>
+                  {hasQuestions ? (
+                    isLocked ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full border-amber-400/30 text-amber-300 hover:bg-amber-400/10"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate('/payment');
+                        }}
+                      >
+                        <Lock className="h-4 w-4 mr-2" />
+                        Unlock
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        className="w-full bg-gradient-to-r from-violet-500 to-fuchsia-500 hover:from-violet-600 hover:to-fuchsia-600 text-white"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/matric/${yearNum}/${streamKey}/${subj.subject}`);
+                        }}
+                      >
+                        Start Exam
+                      </Button>
+                    )
                   ) : (
                     <div className="flex items-center gap-1.5 text-white/30 text-xs">
                       <AlertCircle className="h-3.5 w-3.5" />
